@@ -60,7 +60,7 @@ Apply `apps/api/db/schema.sql` to create the initial locations table. The seed f
 
 The locations endpoint currently supports Andhra Pradesh and Telangana state filters. Invalid filters return HTTP 400. When PostgreSQL is configured, database failures are reported as server errors rather than silently falling back to sample data.
 
-Admin API: `POST /api/admin/login` accepts the configured email and password and returns an 8-hour bearer token. Send it as `Authorization: Bearer <token>` to `GET/POST /api/admin/locations`, `PUT /api/admin/locations/:id`, and `DELETE /api/admin/locations/:id`. Admin writes require PostgreSQL; sample-data mode is read-only. Configure all three admin environment variables before using this API.
+Admin web workspace: open `/admin` in the web app. It uses the configured admin login and keeps the bearer token in the browser session only. The UI supports listing, adding, editing and deleting location records. Admin API: `POST /api/admin/login` accepts the configured email and password and returns an 8-hour bearer token. Send it as `Authorization: Bearer <token>` to `GET/POST /api/admin/locations`, `PUT /api/admin/locations/:id`, and `DELETE /api/admin/locations/:id`. Admin writes require PostgreSQL; sample-data mode is read-only. Configure all three admin environment variables before using this API.
 
 ## Tests
 
