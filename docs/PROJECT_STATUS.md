@@ -14,8 +14,9 @@ Build a practical pilgrim assistance platform for Godavari Pushkaralu 2027 acros
 - [x] API health endpoint
 - [x] Query validation and API unit tests
 - [x] Basic API security headers, request-size limit and CORS allowlist
-- [ ] Admin authentication and authorization (not present in the current GitHub baseline)
-- [ ] Admin location CRUD
+- [x] Admin API login with signed 8-hour bearer tokens and protected routes
+- [x] Admin location CRUD API (PostgreSQL-backed; create, read, update, delete)
+- [ ] Admin web login/dashboard UI
 - [ ] Facilities, accommodation and transport schema/API/UI
 - [ ] Interactive map backed by verified geospatial records
 - [ ] Verified announcements and moderated crowd reporting
@@ -33,9 +34,10 @@ Build a practical pilgrim assistance platform for Godavari Pushkaralu 2027 acros
 
 ## Next milestones
 
-1. Implement admin authentication and role-protected location CRUD.
-2. Add facilities, accommodation and transport data models with source and verification fields.
-3. Build public directories and admin review workflows for those records.
-4. Add verified map data, sourced announcements and moderated crowd reporting.
-5. Add CI checks, deployment configuration, security review and production monitoring.
-6. Plan and build the React Native Expo app.
+1. Build the admin web login/dashboard UI and connect it to the protected API.
+2. Add integration tests for admin login and location CRUD.
+3. Add facilities, accommodation and transport data models with source and verification fields.
+4. Build public directories and admin review workflows for those records.
+5. Add verified map data, sourced announcements and moderated crowd reporting.
+6. Add CI checks, deployment configuration, security review and production monitoring.
+7. Plan and build the React Native Expo app.
