@@ -76,6 +76,6 @@ npm test --workspace=@pushkaraconnect/api
 - Never label a location, bathing access point, transport service, emergency contact or announcement as verified without a reliable source and review.
 - Treat crowd reports as untrusted submissions and moderate them before public display.
 - Collect only personal data needed for a stated purpose.
-- Keep admin operations behind authentication and authorization before implementing write endpoints.
+- Keep admin operations behind authentication and authorization; never expose admin credentials or bearer tokens in browser source or public logs.
 
 See [Project Status](docs/PROJECT_STATUS.md) and [Repository Audit](docs/REPOSITORY_AUDIT.md).
