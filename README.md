@@ -48,6 +48,8 @@ Copy `apps/api/.env.example` to `apps/api/.env` and set values for your environm
 - `DATABASE_SSL` — set to `true` only when required by your database provider.
 - `PORT` — API port (default `4000`).
 - `WEB_ORIGIN` — allowed frontend origin(s), comma-separated (default `http://localhost:5173`).
+- `ADMIN_EMAIL`, `ADMIN_PASSWORD` — server-side admin login credentials; never commit real values.
+- `ADMIN_TOKEN_SECRET` — random signing secret of at least 32 characters for 8-hour admin bearer tokens.
 
 Apply `apps/api/db/schema.sql` to create the initial locations table. The seed file is optional and safe to re-run because it uses `ON CONFLICT DO NOTHING`.
 
@@ -57,6 +59,8 @@ Apply `apps/api/db/schema.sql` to create the initial locations table. The seed f
 - `GET /api/locations` — location directory; optional `search` and `state` query parameters
 
 The locations endpoint currently supports Andhra Pradesh and Telangana state filters. Invalid filters return HTTP 400. When PostgreSQL is configured, database failures are reported as server errors rather than silently falling back to sample data.
+
+Admin API: `POST /api/admin/login` accepts the configured email and password and returns an 8-hour bearer token. Send it as `Authorization: Bearer <token>` to `GET/POST /api/admin/locations`, `PUT /api/admin/locations/:id`, and `DELETE /api/admin/locations/:id`. Admin writes require PostgreSQL; sample-data mode is read-only. Configure all three admin environment variables before using this API.
 
 ## Tests
 
