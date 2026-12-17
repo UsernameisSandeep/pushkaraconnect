@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import "./admin.css";
+import AdminFacilities from "./AdminFacilities.jsx";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000";
 const EMPTY_FORM = { name: "", district: "", state: "Andhra Pradesh", note: "", verification_status: "RESEARCH_CANDIDATE", source_url: "" };
@@ -131,14 +132,14 @@ export default function AdminApp() {
     }
   }
 
-  function logout() {
+  const logout = useCallback(() => {
     sessionStorage.removeItem("pushkara_admin_token");
     setToken("");
     setLocations([]);
     resetForm();
     setNotice("");
     setError("");
-  }
+  }, []);
 
   if (!token) {
     return <main className="admin-shell admin-login-shell">
@@ -189,6 +190,7 @@ export default function AdminApp() {
           </article>)}</div>
         </section>
       </div>
+      <AdminFacilities token={token} locations={locations} onSessionExpired={logout} />
       <p className="admin-footer-note">PushkaraConnect is an independent project. Confirm public information with relevant authorities before publishing it as official.</p>
     </section>
   </main>;
