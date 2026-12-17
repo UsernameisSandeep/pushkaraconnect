@@ -107,6 +107,44 @@ app.get("/api/locations", async (req, res, next) => {
   }
 });
 
+app.get("/api/facilities", async (req, res, next) => {
+  const { category = "", location_id: locationId = "" } = req.query;
+  const allowedCategories = new Set(["ACCOMMODATION", "FOOD", "MEDICAL", "TOILET", "PARKING", "TRANSPORT", "HELP_DESK", "OTHER"]);
+  if (typeof category !== "string" || typeof locationId !== "string") {
+    return res.status(400).json({ error: "Category and location_id filters must be single text values." });
+  }
+  const normalizedCategory = category.trim().toUpperCase();
+  const normalizedLocationId = locationId.trim();
+  if (normalizedCategory && !allowedCategories.has(normalizedCategory)) {
+    return res.status(400).json({ error: "Unsupported facility category." });
+  }
+  if (normalizedLocationId.length > 160) {
+    return res.status(400).json({ error: "location_id must be 160 characters or fewer." });
+  }
+
+  if (!pool) {
+    return res.json({ data: [], meta: { source: "sample_data", count: 0, verified_only: true } });
+  }
+
+  try {
+    const result = await pool.query(
+      `SELECT f.id, f.location_id, l.name AS location_name, l.district, l.state,
+              f.category, f.name, f.description, f.address, f.contact_phone,
+              f.source_url, f.verified_at
+       FROM facilities f
+       INNER JOIN locations l ON l.id = f.location_id
+       WHERE f.verification_status = 'VERIFIED'
+         AND ($1 = '' OR f.category = $1)
+         AND ($2 = '' OR f.location_id = $2)
+       ORDER BY l.state, l.district, l.name, f.category, f.name`,
+      [normalizedCategory, normalizedLocationId]
+    );
+    return res.json({ data: result.rows, meta: { source: "postgresql", count: result.rowCount, verified_only: true } });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 app.use("/api/admin", createAdminRouter());
 
 app.use((error, _req, res, _next) => {
