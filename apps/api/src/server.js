@@ -3,6 +3,7 @@ import express from "express";
 import cors from "cors";
 import pg from "pg";
 import { parseLocationFilters } from "./validation.js";
+import { createAdminRouter } from "./admin.js";
 
 const { Pool } = pg;
 const app = express();
@@ -24,7 +25,7 @@ app.use(cors({
     if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
     return callback(new Error("Origin is not allowed by CORS."));
   },
-  methods: ["GET", "HEAD", "OPTIONS"],
+  methods: ["GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS"],
 }));
 app.use(express.json({ limit: "32kb" }));
 
@@ -46,6 +47,8 @@ const pool = process.env.DATABASE_URL
       idleTimeoutMillis: 30000
     })
   : null;
+
+app.locals.pool = pool;
 
 app.get("/api/health", async (_req, res) => {
   let database = "not_configured";
@@ -103,6 +106,8 @@ app.get("/api/locations", async (req, res, next) => {
     return next(error);
   }
 });
+
+app.use("/api/admin", createAdminRouter());
 
 app.use((error, _req, res, _next) => {
   if (error?.type === "entity.too.large") {
