@@ -51,12 +51,13 @@ Copy `apps/api/.env.example` to `apps/api/.env` and set values for your environm
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD` — server-side admin login credentials; never commit real values.
 - `ADMIN_TOKEN_SECRET` — random signing secret of at least 32 characters for 8-hour admin bearer tokens.
 
-Apply `apps/api/db/schema.sql` to create the initial locations table. The seed file is optional and safe to re-run because it uses `ON CONFLICT DO NOTHING`.
+Apply `apps/api/db/schema.sql` to create the initial locations table, then apply `apps/api/db/migrations/002_facilities.sql` to create the facilities directory. The seed file is optional and safe to re-run because it uses `ON CONFLICT DO NOTHING`.
 
 ## API endpoints
 
 - `GET /api/health` — API and database health
 - `GET /api/locations` — location directory; optional `search` and `state` query parameters
+- `GET /api/facilities` — public facilities directory; returns only records marked `VERIFIED`; optional `category` and `location_id` filters
 
 The locations endpoint currently supports Andhra Pradesh and Telangana state filters. Invalid filters return HTTP 400. When PostgreSQL is configured, database failures are reported as server errors rather than silently falling back to sample data.
 
