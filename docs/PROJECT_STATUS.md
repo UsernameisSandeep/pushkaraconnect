@@ -16,7 +16,7 @@ Build a practical pilgrim assistance platform for Godavari Pushkaralu 2027 acros
 - [x] Basic API security headers, request-size limit and CORS allowlist
 - [x] Admin API login with signed 8-hour bearer tokens and protected routes
 - [x] Admin location CRUD API (PostgreSQL-backed; create, read, update, delete)
-- [ ] Admin web login/dashboard UI
+- [x] Admin web login/dashboard UI with session-scoped token storage and location CRUD controls
 - [ ] Facilities, accommodation and transport schema/API/UI
 - [ ] Interactive map backed by verified geospatial records
 - [ ] Verified announcements and moderated crowd reporting
