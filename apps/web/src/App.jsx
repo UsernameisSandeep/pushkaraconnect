@@ -17,6 +17,11 @@ function App() {
   const [loadError, setLoadError] = useState("");
   const [dataSource, setDataSource] = useState("");
   const [selectedLocation, setSelectedLocation] = useState(null);
+  const [facilities, setFacilities] = useState([]);
+  const [facilityCategory, setFacilityCategory] = useState("ALL");
+  const [facilityLocation, setFacilityLocation] = useState("ALL");
+  const [facilitiesLoading, setFacilitiesLoading] = useState(true);
+  const [facilitiesError, setFacilitiesError] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -39,6 +44,30 @@ function App() {
     return () => controller.abort();
   }, []);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadFacilities() {
+      try {
+        setFacilitiesLoading(true);
+        setFacilitiesError("");
+        const params = new URLSearchParams();
+        if (facilityCategory !== "ALL") params.set("category", facilityCategory);
+        if (facilityLocation !== "ALL") params.set("location_id", facilityLocation);
+        const suffix = params.toString() ? `?${params.toString()}` : "";
+        const response = await fetch(`${API_URL}/api/facilities${suffix}`, { signal: controller.signal });
+        if (!response.ok) throw new Error("The facilities service returned an error.");
+        const result = await response.json();
+        setFacilities(result.data || []);
+      } catch (error) {
+        if (error.name !== "AbortError") setFacilitiesError("We couldn’t load verified facilities. Please try again later.");
+      } finally {
+        if (!controller.signal.aborted) setFacilitiesLoading(false);
+      }
+    }
+    loadFacilities();
+    return () => controller.abort();
+  }, [facilityCategory, facilityLocation]);
+
   const filteredLocations = useMemo(() => locations.filter((place) => {
     const searchable = `${place.name} ${place.district} ${place.state}`.toLowerCase();
     return searchable.includes(search.toLowerCase()) && (stateFilter === "All" || place.state === stateFilter);
@@ -49,7 +78,7 @@ function App() {
   return <main>
     <nav className="nav container" aria-label="Main navigation">
       <a className="brand" href="#" aria-label="PushkaraConnect home"><span className="brand-mark">P</span><span>Pushkara<span className="brand-light">Connect</span></span></a>
-      <div className="nav-links"><a href="#ghats">Explore</a><a href="#about">About</a><a className="nav-cta" href="mailto:hello@pushkaraconnect.in">Get updates <span>↗</span></a></div>
+      <div className="nav-links"><a href="#ghats">Explore</a><a href="#facilities">Facilities</a><a href="#about">About</a><a className="nav-cta" href="mailto:hello@pushkaraconnect.in">Get updates <span>↗</span></a></div>
     </nav>
 
     <section className="hero container">
@@ -100,6 +129,37 @@ function App() {
         </section>
       </div>}
       {!loading && !loadError && filteredLocations.length === 0 && <p className="empty-state">No matching places. Try another search or state filter.</p>}
+    </div></section>
+
+    <section className="facilities-section" id="facilities"><div className="container">
+      <div className="eyebrow">VERIFIED ESSENTIAL SERVICES</div>
+      <div className="directory-heading"><div><h2>Find helpful<br /><em>facilities nearby.</em></h2><p>Browse services linked to locations in the research directory.</p></div><span className="directory-count">{facilities.length} verified services</span></div>
+      <div className="directory-notice"><strong>Verification matters:</strong> Only facilities reviewed and marked VERIFIED by the project team appear here. Please confirm availability and operating details with the provider before travelling.</div>
+      <div className="facility-controls">
+        <label className="facility-select-label">Service category
+          <select value={facilityCategory} onChange={(event) => setFacilityCategory(event.target.value)}>
+            <option value="ALL">All categories</option>
+            <option value="ACCOMMODATION">Accommodation</option><option value="FOOD">Food</option><option value="MEDICAL">Medical</option><option value="TOILET">Toilets</option><option value="PARKING">Parking</option><option value="TRANSPORT">Transport</option><option value="HELP_DESK">Help desk</option><option value="OTHER">Other services</option>
+          </select>
+        </label>
+        <label className="facility-select-label">Location
+          <select value={facilityLocation} onChange={(event) => setFacilityLocation(event.target.value)}>
+            <option value="ALL">All locations</option>
+            {locations.map((place) => <option value={place.id} key={place.id}>{place.name} · {place.state}</option>)}
+          </select>
+        </label>
+      </div>
+      {facilitiesLoading && <p className="empty-state">Loading verified facilities…</p>}
+      {facilitiesError && <p className="empty-state" role="alert">{facilitiesError}</p>}
+      {!facilitiesLoading && !facilitiesError && facilities.length > 0 && <div className="facility-grid">{facilities.map((facility) => <article className="facility-card" key={facility.id}>
+        <div className="facility-card-top"><span className="facility-category">{facility.category.replaceAll("_", " ")}</span><span className="facility-verified">✓ Verified</span></div>
+        <h3>{facility.name}</h3><p className="facility-location">{facility.location_name} · {facility.district}, {facility.state}</p>
+        {facility.description && <p className="facility-description">{facility.description}</p>}
+        {facility.address && <p className="facility-detail"><strong>Address</strong>{facility.address}</p>}
+        {facility.contact_phone && <p className="facility-detail"><strong>Contact</strong><a href={`tel:${facility.contact_phone}`}>{facility.contact_phone}</a></p>}
+        {facility.source_url && <a className="facility-source" href={facility.source_url} target="_blank" rel="noreferrer">View source reference ↗</a>}
+      </article>)}</div>}
+      {!facilitiesLoading && !facilitiesError && facilities.length === 0 && <p className="empty-state">No verified facilities match these filters yet. Please check again as verified information is added.</p>}
     </div></section>
 
     <section className="about-section container" id="about"><div className="about-mark">P.</div><div><div className="eyebrow">OUR PURPOSE</div><h2>Technology that helps<br /><em>people come together.</em></h2><p>PushkaraConnect is an independent project in development. Public information will be published only after its source and verification status are checked. It is not an official government service.</p></div></section>
