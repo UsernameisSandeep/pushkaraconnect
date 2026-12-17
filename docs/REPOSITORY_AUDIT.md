@@ -36,7 +36,8 @@ These observations describe the GitHub branch inspected; they do not establish w
 - Added server-configured admin credentials and signed, expiring bearer tokens.
 - Added authenticated PostgreSQL-backed location list/create/update/delete endpoints.
 - Added token issue/expiry/tamper tests and documented environment configuration.
-- Admin web UI and end-to-end CRUD tests remain outstanding.
+- Added the responsive `/admin` web workspace with login, session-scoped bearer token storage, and location list/create/edit/delete controls.
+- End-to-end CRUD tests and an actual browser/database smoke test remain outstanding.
 
 ## Verification limitation
 
