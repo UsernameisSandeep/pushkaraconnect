@@ -113,5 +113,86 @@ export function createAdminRouter() {
     } catch (error) { return next(error); }
   });
 
+
+  const FACILITY_CATEGORIES = new Set(["ACCOMMODATION", "FOOD", "MEDICAL", "TOILET", "PARKING", "TRANSPORT", "HELP_DESK", "OTHER"]);
+  function validateFacility(input = {}) {
+    const allowed = ["location_id", "category", "name", "description", "address", "contact_phone", "verification_status", "source_url"];
+    if (!input || typeof input !== "object" || Array.isArray(input)) return { error: "A facility object is required." };
+    for (const key of Object.keys(input)) if (!allowed.includes(key)) return { error: `Unsupported field: ${key}.` };
+    const value = {
+      location_id: typeof input.location_id === "string" ? input.location_id.trim() : "",
+      category: typeof input.category === "string" ? input.category.trim().toUpperCase() : "",
+      name: typeof input.name === "string" ? input.name.trim() : "",
+      description: input.description === undefined ? "" : input.description,
+      address: input.address === undefined ? "" : input.address,
+      contact_phone: input.contact_phone === undefined || input.contact_phone === "" ? null : input.contact_phone,
+      verification_status: input.verification_status || "RESEARCH_CANDIDATE",
+      source_url: input.source_url || null
+    };
+    if (!value.location_id || value.location_id.length > 160) return { error: "A valid location is required." };
+    if (!FACILITY_CATEGORIES.has(value.category)) return { error: "Invalid facility category." };
+    if (!value.name || value.name.length > MAX_TEXT) return { error: "Name is required and must be 160 characters or fewer." };
+    if (typeof value.description !== "string" || value.description.length > 1000) return { error: "Description must be text up to 1000 characters." };
+    if (typeof value.address !== "string" || value.address.length > 500) return { error: "Address must be text up to 500 characters." };
+    if (value.contact_phone !== null && (typeof value.contact_phone !== "string" || value.contact_phone.length > 40)) return { error: "Contact phone must be text up to 40 characters." };
+    if (!STATUSES.has(value.verification_status)) return { error: "Invalid verification status." };
+    if (value.verification_status === "VERIFIED" && !value.source_url) return { error: "A source URL is required before a facility can be marked VERIFIED." };
+    if (value.source_url !== null) {
+      try { const parsed = new URL(value.source_url); if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("Invalid protocol"); }
+      catch { return { error: "Source URL must be a valid HTTP or HTTPS URL." }; }
+    }
+    return { value };
+  }
+
+  router.get("/facilities", async (req, res, next) => {
+    try {
+      const result = await req.app.locals.pool.query(
+        `SELECT f.*, l.name AS location_name FROM facilities f INNER JOIN locations l ON l.id=f.location_id ORDER BY f.updated_at DESC, f.name`
+      );
+      return res.json({ data: result.rows, meta: { count: result.rowCount } });
+    } catch (error) { return next(error); }
+  });
+
+  router.post("/facilities", async (req, res, next) => {
+    const parsed = validateFacility(req.body);
+    if (parsed.error) return res.status(400).json({ error: parsed.error });
+    const id = `fac_${randomUUID()}`;
+    const v = parsed.value;
+    try {
+      const result = await req.app.locals.pool.query(
+        `INSERT INTO facilities (id, location_id, category, name, description, address, contact_phone, verification_status, source_url, verified_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,CASE WHEN $8='VERIFIED' THEN NOW() ELSE NULL END)
+         RETURNING *`,
+        [id, v.location_id, v.category, v.name, v.description, v.address, v.contact_phone, v.verification_status, v.source_url]
+      );
+      return res.status(201).json({ data: result.rows[0] });
+    } catch (error) { return next(error); }
+  });
+
+  router.put("/facilities/:id", async (req, res, next) => {
+    const parsed = validateFacility(req.body);
+    if (parsed.error) return res.status(400).json({ error: parsed.error });
+    const v = parsed.value;
+    try {
+      const result = await req.app.locals.pool.query(
+        `UPDATE facilities SET location_id=$2, category=$3, name=$4, description=$5, address=$6, contact_phone=$7,
+         verification_status=$8, source_url=$9, updated_at=NOW(),
+         verified_at=CASE WHEN $8='VERIFIED' THEN COALESCE(verified_at,NOW()) ELSE NULL END
+         WHERE id=$1 RETURNING *`,
+        [req.params.id, v.location_id, v.category, v.name, v.description, v.address, v.contact_phone, v.verification_status, v.source_url]
+      );
+      if (!result.rowCount) return res.status(404).json({ error: "Facility not found." });
+      return res.json({ data: result.rows[0] });
+    } catch (error) { return next(error); }
+  });
+
+  router.delete("/facilities/:id", async (req, res, next) => {
+    try {
+      const result = await req.app.locals.pool.query("DELETE FROM facilities WHERE id=$1 RETURNING id", [req.params.id]);
+      if (!result.rowCount) return res.status(404).json({ error: "Facility not found." });
+      return res.json({ data: { id: result.rows[0].id, deleted: true } });
+    } catch (error) { return next(error); }
+  });
+
   return router;
 }
