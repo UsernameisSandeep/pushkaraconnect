@@ -31,3 +31,5 @@
 .admin-login-card{width:min(420px,100%);padding:34px}.admin-login-card h1{font-size:34px}.admin-login-card>.admin-muted{margin:0 0 25px}.admin-back-link{display:block;margin-top:18px;text-align:center}
 @media(max-width:900px){.admin-layout{grid-template-columns:1fr}.admin-content{padding-top:34px}.admin-form-card{order:0}.admin-list-card{order:1}}
 @media(max-width:520px){.admin-topbar{height:auto;min-height:70px;padding:14px 18px}.admin-top-actions{gap:9px}.admin-top-actions a{display:none}.admin-content{width:calc(100% - 32px);padding:28px 0 48px}.admin-page-heading{align-items:flex-start}.admin-page-heading h1{font-size:31px}.admin-form-card,.admin-list-card{padding:18px}.admin-form-row{grid-template-columns:1fr;gap:0}.admin-location-item{flex-direction:column}.admin-login-shell>.admin-brand{left:24px;top:22px}.admin-login-card{padding:25px}}
+
+.admin-facilities{margin-top:54px;padding-top:34px;border-top:1px solid #e3dfd5}.admin-facilities .admin-page-heading{margin-bottom:22px}
