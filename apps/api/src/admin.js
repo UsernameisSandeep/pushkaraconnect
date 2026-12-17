@@ -84,7 +84,7 @@ export function createAdminRouter() {
     try {
       const { value } = parsed;
       const result = await req.app.locals.pool.query(
-        "INSERT INTO locations (id, name, district, state, note, verification_status, source_url) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id, name, district, state, note, verification_status, source_url, verified_at, created_at, updated_at",
+        "INSERT INTO locations (id, name, district, state, note, verification_status, source_url, verified_at) VALUES ($1,$2,$3,$4,$5,$6,$7,CASE WHEN $6='VERIFIED' THEN NOW() ELSE NULL END) RETURNING id, name, district, state, note, verification_status, source_url, verified_at, created_at, updated_at",
         [id, value.name, value.district, value.state, value.note, value.verification_status, value.source_url]
       );
       return res.status(201).json({ data: result.rows[0] });
