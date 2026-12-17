@@ -23,6 +23,7 @@ function validateLocation(input = {}) {
   if (!STATES.has(state)) return { error: "State must be Andhra Pradesh or Telangana." };
   if (typeof note !== "string" || note.length > 1000) return { error: "Note must be text up to 1000 characters." };
   if (!STATUSES.has(status)) return { error: "Invalid verification status." };
+  if (status === "VERIFIED" && !sourceUrl) return { error: "A source URL is required before a location can be marked VERIFIED." };
   if (sourceUrl !== null) {
     try {
       const parsed = new URL(sourceUrl);
