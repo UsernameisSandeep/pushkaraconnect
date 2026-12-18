@@ -12,9 +12,42 @@ const originalEnv = {
 
 function makePool() {
   const rows = new Map();
+  const facilities = new Map();
   return {
     rows,
+    facilities,
     async query(sql, values = []) {
+      if (sql.startsWith("SELECT f.*, l.name AS location_name")) {
+        const result = [...facilities.values()].map((item) => ({
+          ...item,
+          location_name: rows.get(item.location_id)?.name || null
+        }));
+        return { rows: result, rowCount: result.length };
+      }
+      if (sql.startsWith("INSERT INTO facilities")) {
+        const [id, location_id, category, name, description, address, contact_phone, verification_status, source_url] = values;
+        const row = { id, location_id, category, name, description, address, contact_phone, verification_status, source_url,
+          verified_at: verification_status === "VERIFIED" ? new Date().toISOString() : null,
+          created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+        facilities.set(id, row);
+        return { rows: [row], rowCount: 1 };
+      }
+      if (sql.startsWith("UPDATE facilities")) {
+        const [id, location_id, category, name, description, address, contact_phone, verification_status, source_url] = values;
+        if (!facilities.has(id)) return { rows: [], rowCount: 0 };
+        const previous = facilities.get(id);
+        const row = { ...previous, location_id, category, name, description, address, contact_phone, verification_status, source_url,
+          verified_at: verification_status === "VERIFIED" ? (previous.verified_at || new Date().toISOString()) : null,
+          updated_at: new Date().toISOString() };
+        facilities.set(id, row);
+        return { rows: [row], rowCount: 1 };
+      }
+      if (sql.startsWith("DELETE FROM facilities")) {
+        const [id] = values;
+        const existed = facilities.has(id);
+        facilities.delete(id);
+        return { rows: existed ? [{ id }] : [], rowCount: existed ? 1 : 0 };
+      }
       if (sql.startsWith("SELECT id, name")) {
         return { rows: [...rows.values()].sort((a, b) => a.name.localeCompare(b.name)), rowCount: rows.size };
       }
@@ -139,4 +172,67 @@ test.after(() => {
     if (value === undefined) delete process.env[key];
     else process.env[key] = value;
   }
+});
+
+
+test("admin facility API supports authenticated create, list, update and delete", async (t) => {
+  const server = await startServer();
+  t.after(async () => server.close());
+  const token = await login(server.baseUrl);
+  const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
+
+  const locationResponse = await fetch(`${server.baseUrl}/api/admin/locations`, { headers });
+  assert.equal(locationResponse.status, 200);
+  const payload = {
+    location_id: "location-test",
+    category: "ACCOMMODATION",
+    name: "Pilgrim rest house",
+    description: "Research candidate facility",
+    address: "Near the town centre",
+    contact_phone: null,
+    verification_status: "PENDING_VERIFICATION",
+    source_url: null
+  };
+
+  const createdResponse = await fetch(`${server.baseUrl}/api/admin/facilities`, {
+    method: "POST", headers, body: JSON.stringify(payload)
+  });
+  assert.equal(createdResponse.status, 201);
+  const created = (await createdResponse.json()).data;
+  assert.equal(created.name, "Pilgrim rest house");
+  assert.equal(created.category, "ACCOMMODATION");
+
+  const listResponse = await fetch(`${server.baseUrl}/api/admin/facilities`, { headers });
+  assert.equal(listResponse.status, 200);
+  assert.equal((await listResponse.json()).meta.count, 1);
+
+  const updatedResponse = await fetch(`${server.baseUrl}/api/admin/facilities/${created.id}`, {
+    method: "PUT", headers, body: JSON.stringify({ ...payload, name: "Updated rest house" })
+  });
+  assert.equal(updatedResponse.status, 200);
+  assert.equal((await updatedResponse.json()).data.name, "Updated rest house");
+
+  const deletedResponse = await fetch(`${server.baseUrl}/api/admin/facilities/${created.id}`, {
+    method: "DELETE", headers
+  });
+  assert.equal(deletedResponse.status, 200);
+  assert.equal((await deletedResponse.json()).data.deleted, true);
+});
+
+test("admin facility API rejects VERIFIED facilities without a source URL", async (t) => {
+  const server = await startServer();
+  t.after(async () => server.close());
+  const token = await login(server.baseUrl);
+  const response = await fetch(`${server.baseUrl}/api/admin/facilities`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({
+      location_id: "location-test",
+      category: "MEDICAL",
+      name: "First aid point",
+      verification_status: "VERIFIED"
+    })
+  });
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /source URL is required/i);
 });
