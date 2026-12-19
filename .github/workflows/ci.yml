@@ -1,0 +1,24 @@
+name: PushkaraConnect CI
+
+on:
+  push:
+    branches: [main, ai-development]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install
+      - name: Run API unit tests
+        run: npm test --workspace=@pushkaraconnect/api
+      - name: Build web application
+        run: npm run build --workspace=@pushkaraconnect/web
